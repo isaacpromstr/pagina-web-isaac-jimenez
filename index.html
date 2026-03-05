@@ -1,0 +1,489 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Proyecto de Probabilidad y Estadística</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family: Arial;
+margin:20px;
+background: linear-gradient(135deg,#dfe9f3,#ffffff);
+}
+
+h1{
+text-align:center;
+color:#2c3e50;
+margin-bottom:30px;
+}
+
+section{
+background:white;
+padding:20px;
+margin-bottom:20px;
+border-radius:12px;
+box-shadow:0px 4px 12px rgba(0,0,0,0.08);
+transition:0.2s;
+}
+
+section:hover{
+transform:scale(1.01);
+}
+
+h2{
+color:#34495e;
+border-left:5px solid #3498db;
+padding-left:10px;
+}
+
+button{
+padding:8px 15px;
+margin:5px;
+cursor:pointer;
+border:none;
+border-radius:6px;
+background:#3498db;
+color:white;
+font-weight:bold;
+transition:0.2s;
+}
+
+button:hover{
+background:#2980b9;
+}
+
+input, textarea{
+padding:6px;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+table{
+border-collapse: collapse;
+width:100%;
+margin-top:10px;
+background:#fafafa;
+}
+
+th{
+background:#3498db;
+color:white;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:8px;
+text-align:center;
+}
+
+tr:nth-child(even){
+background:#f2f6fb;
+}
+
+canvas{
+margin-top:20px;
+background:#fbfbfb;
+border-radius:10px;
+padding:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>📊 Aplicación de Probabilidad y Estadística</h1>
+
+<section>
+
+<h2>Ingreso de Datos</h2>
+
+<p>Ingresa números separados por coma</p>
+
+<textarea id="datos" rows="4" style="width:100%"></textarea><br>
+
+<button onclick="generarAleatorios()">Generar 20 datos aleatorios</button>
+<button onclick="calcular()">Calcular Estadísticas</button>
+
+<div id="resultados"></div>
+
+</section>
+
+<section>
+
+<h2>Tabla de Frecuencias</h2>
+
+<table id="tablaFrecuencia">
+<thead>
+<tr>
+<th>Valor</th>
+<th>fi</th>
+<th>Fi</th>
+<th>fr</th>
+<th>Fr</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+</section>
+
+<section>
+
+<h2>Gráficas</h2>
+
+<canvas id="histograma"></canvas>
+<canvas id="poligono"></canvas>
+<canvas id="pareto"></canvas>
+
+</section>
+
+<section>
+
+<h2>Operaciones con Conjuntos</h2>
+
+A:
+<input id="setA">
+
+B:
+<input id="setB">
+
+<button onclick="operarConjuntos()">Calcular</button>
+
+<div id="resultadoConjuntos"></div>
+
+</section>
+
+<section>
+
+<h2>Probabilidad</h2>
+
+Eventos favorables
+<input id="favorables">
+
+Eventos posibles
+<input id="posibles">
+
+<button onclick="probabilidad()">Calcular</button>
+
+<div id="resultadoProb"></div>
+
+</section>
+
+<section>
+
+<h2>Regla Multiplicativa</h2>
+
+Evento A
+<input id="eventoA">
+
+Evento B
+<input id="eventoB">
+
+<button onclick="reglaMultiplicativa()">Calcular</button>
+
+<div id="resultadoMultiplicativo"></div>
+
+</section>
+
+<section>
+
+<h2>Permutaciones y Combinaciones</h2>
+
+n
+<input id="n">
+
+r
+<input id="r">
+
+<button onclick="permutacion()">Permutación</button>
+<button onclick="combinacion()">Combinación</button>
+
+<div id="resultadoPC"></div>
+
+</section>
+
+<script>
+
+let histograma, poligono, pareto
+
+function generarAleatorios(){
+
+let arr=[]
+
+for(let i=0;i<20;i++)
+arr.push(Math.floor(Math.random()*100))
+
+document.getElementById("datos").value=arr.join(",")
+
+}
+
+function obtenerDatos(){
+
+return document.getElementById("datos")
+.value
+.split(",")
+.map(Number)
+.filter(n=>!isNaN(n))
+
+}
+
+function media(arr){
+return arr.reduce((a,b)=>a+b)/arr.length
+}
+
+function mediana(arr){
+let a=[...arr].sort((a,b)=>a-b)
+let m=Math.floor(a.length/2)
+return a.length%2?a[m]:(a[m-1]+a[m])/2
+}
+
+function moda(arr){
+
+let freq={}
+
+arr.forEach(n=>{
+freq[n]=(freq[n]||0)+1
+})
+
+let max=0
+let moda=null
+
+for(let k in freq){
+if(freq[k]>max){
+max=freq[k]
+moda=k
+}
+}
+
+return moda
+
+}
+
+function calcular(){
+
+let datos=obtenerDatos()
+
+if(datos.length<1) return
+
+let min=Math.min(...datos)
+let max=Math.max(...datos)
+let rango=max-min
+
+let res=`
+Media: ${media(datos)}<br>
+Mediana: ${mediana(datos)}<br>
+Moda: ${moda(datos)}<br>
+Min: ${min}<br>
+Max: ${max}<br>
+Rango: ${rango}
+`
+
+document.getElementById("resultados").innerHTML=res
+
+tablaFrecuencia(datos)
+graficas(datos)
+
+}
+
+function tablaFrecuencia(datos){
+
+let freq={}
+
+datos.forEach(n=>{
+freq[n]=(freq[n]||0)+1
+})
+
+let valores=Object.keys(freq).map(Number).sort((a,b)=>a-b)
+
+let total=datos.length
+let Fi=0
+let tbody=document.querySelector("#tablaFrecuencia tbody")
+
+tbody.innerHTML=""
+
+valores.forEach(v=>{
+
+let fi=freq[v]
+Fi+=fi
+let fr=(fi/total).toFixed(2)
+let Fr=(Fi/total).toFixed(2)
+
+tbody.innerHTML+=`
+<tr>
+<td>${v}</td>
+<td>${fi}</td>
+<td>${Fi}</td>
+<td>${fr}</td>
+<td>${Fr}</td>
+</tr>
+`
+
+})
+
+}
+
+function graficas(datos){
+
+let freq={}
+
+datos.forEach(n=>{
+freq[n]=(freq[n]||0)+1
+})
+
+let labels=Object.keys(freq).sort((a,b)=>a-b)
+let values=labels.map(l=>freq[l])
+
+if(histograma) histograma.destroy()
+if(poligono) poligono.destroy()
+if(pareto) pareto.destroy()
+
+histograma=new Chart(
+document.getElementById("histograma"),
+{
+type:'bar',
+data:{
+labels:labels,
+datasets:[{label:'Histograma',data:values}]
+}
+}
+)
+
+poligono=new Chart(
+document.getElementById("poligono"),
+{
+type:'line',
+data:{
+labels:labels,
+datasets:[{label:'Polígono',data:values}]
+}
+}
+)
+
+let total = values.reduce((a,b)=>a+b,0)
+
+let acumulado=[]
+let suma=0
+
+values.forEach(v=>{
+suma+=v
+acumulado.push((suma/total*100).toFixed(2))
+})
+
+pareto=new Chart(
+document.getElementById("pareto"),
+{
+data:{
+labels:labels,
+datasets:[
+{
+type:'bar',
+label:'Frecuencia',
+data:values
+},
+{
+type:'line',
+label:'Ojiva (%)',
+data:acumulado,
+yAxisID:'y1'
+}
+]
+},
+options:{
+scales:{
+y:{
+beginAtZero:true
+},
+y1:{
+beginAtZero:true,
+position:'right',
+max:100
+}
+}
+}
+}
+)
+
+}
+
+function operarConjuntos(){
+
+let A=document.getElementById("setA").value.split(",")
+let B=document.getElementById("setB").value.split(",")
+
+let union=[...new Set([...A,...B])]
+let inter=A.filter(x=>B.includes(x))
+let dif=A.filter(x=>!B.includes(x))
+
+document.getElementById("resultadoConjuntos").innerHTML=`
+Unión: ${union}<br>
+Intersección: ${inter}<br>
+A - B: ${dif}
+`
+
+}
+
+function probabilidad(){
+
+let f=parseFloat(document.getElementById("favorables").value)
+let p=parseFloat(document.getElementById("posibles").value)
+
+let r=f/p
+
+document.getElementById("resultadoProb").innerHTML="Probabilidad = "+r
+
+}
+
+function reglaMultiplicativa(){
+
+let A=parseFloat(document.getElementById("eventoA").value)
+let B=parseFloat(document.getElementById("eventoB").value)
+
+let r=A*B
+
+document.getElementById("resultadoMultiplicativo").innerHTML="P(A y B) = "+r
+
+}
+
+function factorial(n){
+
+let r=1
+
+for(let i=2;i<=n;i++)
+r*=i
+
+return r
+
+}
+
+function permutacion(){
+
+let n=parseInt(document.getElementById("n").value)
+let r=parseInt(document.getElementById("r").value)
+
+let res=factorial(n)/factorial(n-r)
+
+document.getElementById("resultadoPC").innerHTML="Permutación = "+res
+
+}
+
+function combinacion(){
+
+let n=parseInt(document.getElementById("n").value)
+let r=parseInt(document.getElementById("r").value)
+
+let res=factorial(n)/(factorial(r)*factorial(n-r))
+
+document.getElementById("resultadoPC").innerHTML="Combinación = "+res
+
+}
+
+</script>
+
+</body>
+</html>
+```
